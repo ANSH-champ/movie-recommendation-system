@@ -1,111 +1,84 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+"""Run with python main.py, then visit the local address in the terminal."""
 
-# Load data (keep root logic same)
-movies = pd.read_csv('movies.csv')
-ratings = pd.read_csv('ratings.csv')
+import random
 
-# Prepare genres text
-movies['genres'] = movies['genres'].fillna('')
-vectorizer = TfidfVectorizer(stop_words='english')
-features = vectorizer.fit_transform(movies['genres'])
-similarity = cosine_similarity(features)
+from flask import Flask, abort, redirect, render_template, request, url_for
 
-# Avg ratings graph data
-rating_stats = ratings.groupby('movieId')['rating'].mean().reset_index()
-rating_stats.columns = ['movieId','avg_rating']
-movies = movies.merge(rating_stats, on='movieId', how='left')
-movies['avg_rating'] = movies['avg_rating'].fillna(0)
+from recommender import Catalog, normalize
 
-# Recommend function
-def recommend(movie_name, n=10):
-    idx_list = movies[movies['title'].str.contains(movie_name, case=False, na=False)].index.tolist()
-    if not idx_list:
-        return []
-    idx = idx_list[0]
-    scores = list(enumerate(similarity[idx]))
-    scores = sorted(scores, key=lambda x: x[1], reverse=True)[1:n+1]
-    return [movies.iloc[i[0]]['title'] for i in scores]
+app = Flask(__name__, static_folder="public/static")
+catalog = Catalog()
 
-# UI
-root = tk.Tk()
-root.title('Professional Movie Recommendation System')
-root.geometry('1000x700')
-root.configure(bg='#1e1e1e')
+# A hand-picked first shelf of widely rated movies across different genres.
+PICKS = (79132, 109487, 58559, 296, 2959, 2571, 1, 356, 593, 260, 1704, 858,
+         480, 60069, 318, 4993, 99114, 110)
 
-style = ttk.Style()
-style.theme_use('clam')
-style.configure('TButton', font=('Segoe UI', 11), padding=8)
-style.configure('TLabel', background='#1e1e1e', foreground='white', font=('Segoe UI', 11))
 
-header = tk.Label(root, text='🎬 Movie Recommendation Dashboard', bg='#1e1e1e', fg='cyan', font=('Segoe UI', 22, 'bold'))
-header.pack(pady=15)
+@app.get("/")
+def discover():
+    genre = request.args.get("genre", "")
+    if genre and genre not in catalog.genres:
+        return redirect(url_for("discover"))
+    if genre:
+        popular = [m for m in catalog.popular if genre in m.genres][:18]
+    else:
+        popular = [catalog.movies[i] for i in PICKS if i in catalog.movies]
+    top = [m for m in catalog.top if not genre or genre in m.genres][:18]
+    return render_template("discover.html", popular=popular, top=top,
+                           genres=sorted(catalog.genres), genre=genre)
 
-frame = tk.Frame(root, bg='#1e1e1e')
-frame.pack(pady=10)
 
-entry = tk.Entry(frame, width=50, font=('Segoe UI', 12))
-entry.grid(row=0, column=0, padx=10)
+@app.get("/suggest")
+def suggest():
+    return [dict(id=m.id, title=m.title, year=m.year, imdb=m.imdb)
+            for m in catalog.search(request.args.get("q", "")[:160], limit=5)]
 
-result_box = tk.Text(root, height=18, width=90, font=('Consolas', 11), bg='#111', fg='white')
-result_box.pack(pady=15)
 
-def run_recommend():
-    name = entry.get().strip()
-    result_box.delete('1.0', tk.END)
-    if not name:
-        messagebox.showwarning('Input Required', 'Enter a movie name.')
-        return
-    recs = recommend(name)
-    if not recs:
-        result_box.insert(tk.END, 'Movie not found.')
-        return
-    result_box.insert(tk.END, f'Recommendations for {name}:\n\n')
-    for i, r in enumerate(recs, 1):
-        result_box.insert(tk.END, f'{i}. {r}\n')
+@app.get("/search")
+def search():
+    query = request.args.get("q", "").strip()[:160]
+    if not query:
+        return redirect(url_for("discover"))
+    matches = catalog.search(query, limit=48)
+    exact = [m for m in matches if normalize(query) in m.keys]
+    if len(exact) == 1 or len(matches) == 1:
+        return redirect(url_for("movie", movie_id=matches[0].id))
+    return render_template("results.html", movies=matches, query=query)
 
-def show_top_graph():
-    top = movies.sort_values('avg_rating', ascending=False).head(10)
-    plt.figure(figsize=(10,5))
-    plt.barh(top['title'], top['avg_rating'])
-    plt.gca().invert_yaxis()
-    plt.title('Top Rated Movies')
-    plt.xlabel('Average Rating')
-    plt.tight_layout()
-    plt.show()
 
-def show_genre_graph():
-    g = movies['genres'].str.split('|').explode().value_counts().head(10)
-    plt.figure(figsize=(8,5))
-    plt.bar(g.index, g.values)
-    plt.xticks(rotation=45, ha='right')
-    plt.title('Top Genres')
-    plt.tight_layout()
-    plt.show()
+@app.get("/movie/<int:movie_id>")
+def movie(movie_id):
+    seed = catalog.movies.get(movie_id)
+    if not seed:
+        abort(404)
+    return render_template("results.html", seed=seed, movies=catalog.recommend(movie_id))
 
-def show_distribution():
-    plt.figure(figsize=(8,5))
-    plt.hist(ratings['rating'], bins=10)
-    plt.title('Ratings Distribution')
-    plt.xlabel('Rating')
-    plt.ylabel('Count')
-    plt.tight_layout()
-    plt.show()
 
-btn_frame = tk.Frame(root, bg='#1e1e1e')
-btn_frame.pack(pady=10)
+@app.get("/surprise")
+def surprise():
+    return redirect(url_for("movie", movie_id=random.choice(catalog.top[:500]).id))
 
-ttk.Button(btn_frame, text='Recommend', command=run_recommend).grid(row=0, column=0, padx=8)
-ttk.Button(btn_frame, text='Top Rated Graph', command=show_top_graph).grid(row=0, column=1, padx=8)
-ttk.Button(btn_frame, text='Genre Graph', command=show_genre_graph).grid(row=0, column=2, padx=8)
-ttk.Button(btn_frame, text='Ratings Graph', command=show_distribution).grid(row=0, column=3, padx=8)
 
-footer = tk.Label(root, text='Uses movies.csv + ratings.csv', bg='#1e1e1e', fg='gray')
-footer.pack(side='bottom', pady=10)
+@app.get("/watchlist")
+def watchlist():
+    return render_template("watchlist.html")
 
-root.mainloop()
+
+@app.post("/watchlist/cards")
+def saved_cards():
+    ids = request.get_json()
+    if not isinstance(ids, list) or any(type(i) is not int for i in ids):
+        abort(400)
+    movies = [catalog.movies[i] for i in dict.fromkeys(ids) if i in catalog.movies]
+    return render_template("cards.html", movies=movies)
+
+
+@app.get("/insights")
+def insights():
+    return render_template("insights.html", top=catalog.top[:10],
+                           genres=catalog.genres.most_common(10),
+                           histogram=sorted(catalog.histogram.items()), catalog=catalog)
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000)

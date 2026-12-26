@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+{% set features = [
+  ('hero.png', 176371, 'Blade Runner 2049', 2017),
+  ('orbit.png', 109487, 'Interstellar', 2014),
+  ('valley.png', 480, 'Jurassic Park', 1993)
+] %}
+<section class="hero" aria-label="Movie discovery">
+  <div class="scenery" aria-hidden="true">
+    {% for image, id, title, year in features %}
+    <img src="{{ url_for('static', filename=image) }}" alt="" class="scene{% if loop.first %} current{% endif %}"
+         fetchpriority="{{ 'high' if loop.first else 'low' }}">
+    {% endfor %}
+    <div class="dust"></div>
+  </div>
+  <div class="wrap">
+    <h1 aria-label="Find your next favorite movie."><span>Find</span> <span>your</span> <span>next</span><br><em><span>favorite</span> <span>movie.</span></em></h1>
+    <p>Start with a film you love. We'll find others like it.</p>
+    {{ search_box() }}
+    <div class="examples">Try
+      <a href="/movie/79132">Inception</a>
+      <a href="/movie/109487">Interstellar</a>
+      <a href="/movie/2959">Fight Club</a>
+    </div>
+    <div class="features" role="group" aria-label="Featured movies">
+      {% for image, id, title, year in features %}
+      <a class="credit" href="{{ url_for('movie', movie_id=id) }}" {% if not loop.first %}hidden{% endif %}>
+        {{ icon('film') }}{{ title }} <span>({{ year }})</span>
+      </a>
+      {% endfor %}
+      <div class="scene-controls" hidden>
+        {% for image, id, title, year in features %}
+        <button class="scene-choice" aria-label="Show {{ title }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><span></span></button>
+        {% endfor %}
+        <button class="playback" aria-label="Pause slideshow">{{ icon('pause') }}{{ icon('play') }}</button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="wrap" id="browse">
+  {% for heading, symbol, movies in [('Popular picks','trend',popular), ('Top rated','star',top)] %}
+  <section class="shelf">
+    <div class="heading">
+      <h2>{{ icon(symbol) }}{{ heading }}</h2>
+      {% if loop.first %}
+      <form class="filter" action="/#browse">
+        {{ icon('filter') }}
+        <select name="genre" aria-label="Filter movies by genre">
+          <option value="">All genres</option>
+          {% for g in genres %}<option {% if g == genre %}selected{% endif %}>{{ g }}</option>{% endfor %}
+        </select>
+        {{ icon('chevron') }}
+      </form>
+      {% endif %}
+      <button class="round prev" aria-label="Previous {{ heading }}" disabled>{{ icon('chevron') }}</button>
+      <button class="round next" aria-label="Next {{ heading }}">{{ icon('chevron') }}</button>
+    </div>
+    <div class="cards rail">{% include "cards.html" %}</div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

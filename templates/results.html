@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ seed.title if seed else 'Search' }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="tools"><a href="/" class="back">{{ icon('arrow') }} Discover</a>{{ search_box(query|default('')) }}</div>
+  {% if seed %}
+  <section class="selection">
+    <div>
+      <p class="eyebrow">Because you picked</p>
+      <h1>{{ seed.title }} <span>{{ seed.year }}</span></h1>
+      <div class="details">
+        {% if seed.rating %}<span>{{ icon('star') }}{{ '%.1f'|format(seed.rating) }} / 5 · {{ seed.count }} ratings</span>{% endif %}
+        {{ seed.genres|join(' · ') }}
+      </div>
+    </div>
+    <button class="save" data-save="{{ seed.id }}" aria-pressed="false">{{ icon('bookmark') }}<span>Watchlist</span></button>
+  </section>
+  <h2>More like this</h2>
+  {% else %}
+  <h1>Results for “{{ query }}”</h1>
+  {% if movies %}<p>Choose a movie to see similar films.</p>{% endif %}
+  {% endif %}
+  {% if movies %}
+  <div class="cards">{% include "cards.html" %}</div>
+  {% else %}
+  <div class="empty">
+    {% if seed %}There isn't enough genre or viewer data for a match. Try another movie.
+    {% else %}No titles found. Check the spelling or try a shorter title.{% endif %}
+    <a href="/" class="primary">Explore movies {{ icon('arrow') }}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

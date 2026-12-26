@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>EigaLens</title>
+  <defs>
+    <path id="blade" d="M15.6 10V1A19.5 19.5 0 0 1 39.16 23.61Z"/>
+  </defs>
+  <use href="#blade" fill="#ffab61"/>
+  <use href="#blade" fill="#ff622e" transform="rotate(120 20 20)"/>
+  <use href="#blade" fill="#ff803d" transform="rotate(240 20 20)"/>
+</svg>

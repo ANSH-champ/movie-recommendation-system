@@ -1,0 +1,47 @@
+{% set wordmark %}Eiga<span>Lens</span>{% endset %}
+{% set brand = wordmark|striptags %}
+{% set logo = url_for('static', filename='mark.svg', v=3) %}
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="#{{ name }}"/></svg>
+{%- endmacro %}
+{% macro search_box(value='') %}
+<form class="search" action="{{ url_for('search') }}" role="search">
+  {{ icon('search') }}
+  <input name="q" placeholder="Search for a movie you love..." aria-label="Movie title"
+    role="combobox" aria-controls="choices" aria-autocomplete="list" aria-expanded="false"
+    autocomplete="off" spellcheck="false" maxlength="160" value="{{ value }}" required>
+  <button type="submit" class="primary" aria-label="Find matches"><span>Find matches</span>{{ icon('arrow') }}</button>
+  <div id="choices" role="listbox" aria-label="Matching movies" hidden></div>
+</form>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Discover{% endblock %} · {{ brand }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ logo }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <script defer src="{{ url_for('static',filename='app.js') }}"></script>
+  <script defer src="{{ url_for('static',filename='motion.js') }}"></script>
+</head>
+<body>
+{% include "icons.html" %}
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="{{ brand }}"><img src="{{ logo }}" alt="" width="36" height="36"><span>{{ wordmark }}</span></a>
+    <nav aria-label="Main">
+      {% for route,label,symbol in [('discover','Discover','compass'),('watchlist','Watchlist','bookmark'),('insights','Insights','chart')] %}
+      <a href="{{ url_for(route) }}" {% if request.endpoint == route or (route == 'discover' and request.endpoint in ['movie','search']) %}aria-current="page"{% endif %}>
+        {{ icon(symbol) }}{{ label }}{% if route == 'watchlist' %}<small id="saved-count" hidden></small>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+    <a class="surprise" href="/surprise">{{ icon('shuffle') }}Surprise me</a>
+  </div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<div id="notice" role="status"></div>
+<footer class="wrap">{{ brand }} by Ansh Chimurkar <span>Data from <a href="https://grouplens.org/datasets/movielens/latest/">MovieLens</a></span></footer>
+</body>
+</html>

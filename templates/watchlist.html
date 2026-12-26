@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Watchlist{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>Watchlist</h1>
+  <p>Saved in this browser. Select any movie to find similar films.</p>
+  <div class="cards" id="saved"></div>
+  <div class="empty" hidden>
+    {{ icon('bookmark') }}
+    <h2>Your watchlist is empty</h2>
+    Bookmark a movie to save it here.
+    <a href="/" class="primary">Explore movies {{ icon('arrow') }}</a>
+  </div>
+</div>
+{% endblock %}

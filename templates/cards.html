@@ -1,0 +1,22 @@
+{% from "base.html" import icon %}
+{% for m in movies %}
+<article data-id="{{ m.id }}">
+  <a href="/movie/{{ m.id }}" title="Find movies like {{ m.title }} ({{ m.year }})">
+    <div class="poster" style="--hue: {{ m.id * 79 % 360 }}">
+      <strong aria-hidden="true">{{ m.title }}</strong>
+      {% if m.imdb %}<img loading="lazy" alt="" referrerpolicy="no-referrer"
+        src="https://images.metahub.space/poster/medium/tt{{ m.imdb }}/img">{% endif %}
+      <span class="spotlight" aria-hidden="true"></span>
+      {% if m.rating %}<span class="rating" aria-label="Rated {{ '%.1f'|format(m.rating) }} out of 5">{{ icon('star') }}{{ '%.1f'|format(m.rating) }}</span>{% endif %}
+    </div>
+    <h3>{{ m.title }}</h3>
+    <div class="meta">{{ m.year }}{% if m.year and m.genres %} · {% endif %}{{ m.genres[:2]|join(' / ') }}</div>
+  </a>
+  <button class="save" data-save="{{ m.id }}" aria-label="Save {{ m.title }}" aria-pressed="false">{{ icon('bookmark') }}</button>
+  {% if seed %}
+    {% set common = m.genres|select('in',seed.genres)|list %}
+    {% set fans = seed.fans.intersection(m.fans)|length %}
+    <p class="reason">{% if fans >= 3 %}{{ fans }} viewers liked both{% elif common %}Both in {{ common[0] }}{% endif %}</p>
+  {% endif %}
+</article>
+{% endfor %}

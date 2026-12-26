@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Insights{% endblock %}
+{% macro bar(label,value,percent,link='') %}
+<div class="stat">
+  {% if link %}<a href="{{ link }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}
+  <div><div style="width:{{ percent }}%"></div></div><b>{{ value }}</b>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="wrap page">
+  <h1>Insights</h1>
+  <p>{{ "{:,}".format(catalog.rating_count) }} ratings across {{ "{:,}".format(catalog.movies|length) }} movies in the MovieLens catalog.</p>
+  <div class="charts">
+    <section>
+      <h2>Top rated movies</h2>
+      <p>Average out of 5, adjusted for the number of ratings.</p>
+      {% for m in top %}{{ bar(m.title, "%.2f"|format(m.quality), m.quality*20, '/movie/' ~ m.id) }}{% endfor %}
+    </section>
+    <section>
+      <h2>Top genres</h2>
+      <p>Movies can appear in more than one genre.</p>
+      {% for name,count in genres %}{{ bar(name,"{:,}".format(count),count*100/genres[0][1],url_for('discover',genre=name,_anchor='browse')) }}{% endfor %}
+    </section>
+    <section>
+      <h2>Ratings distribution</h2>
+      <p>Number of ratings at each half-star interval.</p>
+      {% for rating,count in histogram %}{{ bar(rating ~ " stars","{:,}".format(count),count*100/(catalog.histogram.values()|max)) }}{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}
