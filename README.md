@@ -1,6 +1,22 @@
 # <img src="public/static/mark.svg" width="32" alt=""> EigaLens
 
-Find films similar to a movie you enjoyed. EigaLens is a local Flask app built by **Ansh Chimurkar** using 9,742 movies and 100,836 anonymous ratings from MovieLens.
+**[Try EigaLens live on Vercel](https://eigalens.vercel.app/)**
+
+Pick a film you love and discover what to watch next. EigaLens combines genres and viewer ratings to recommend similar films from a catalog of 9,742 movies. **Ansh Chimurkar** built the app with Flask using 100,836 anonymous ratings from MovieLens.
+
+## Screenshots
+
+### Discover
+
+Search by title, browse popular picks, or narrow the list by genre.
+
+[![EigaLens homepage with the Blade Runner 2049 backdrop, movie search and popular picks](docs/screenshots/discover.jpg)](https://eigalens.vercel.app/)
+
+### Recommendations for Interstellar
+
+See how many viewers liked both films and bookmark a pick for later.
+
+[![Interstellar recommendations including Inception, Arrival and The Martian, with ratings and shared viewer counts](docs/screenshots/recommendations.jpg)](https://eigalens.vercel.app/movie/109487)
 
 ## Run locally
 
